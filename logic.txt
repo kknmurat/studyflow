@@ -1,0 +1,63 @@
+Kütüphane
+
+→ 2 adet kütüphane bulunmaktadır birinin adı Davutpaşa Kütüphanesi diğerinin adı Yıldız Kütüphanesi 
+
+→Her kütüphanede 20 masa bulunmaktadır.
+
+→Her kütüphanede 10 çalışma odası bulunmaktadır.
+
+→ Kütüphane 08:00 ve 24:00 arası açıktır
+
+→1 masa aynı anda bir kişi tarafından rezerve edilebilir.
+
+→ Bir masa 1 seferde  1 saatlik olarak rezerve edilebilir 
+
+→Eğer bir masa 1 saatten fazla rezerve edilmek isteniyorsa diğer slotlarda seçilmelidir. 
+
+→Bir öğrencinin rezerve edilmediği sürece masayı rezerve etme sınırı yoktur.
+
+→Bir çalışma odasını yalnızca bir kişi rezerve edebilir.
+
+→ Bir çalışma odası bir seferde 1 saatlik rezerve edilebilir 
+
+→ Bir kişi bir çalışma odasını bir gün için toplamda en fazla 3 saat rezerve edebilir.
+
+→Bir öğrenci aynı slot için hem masa hem de çalışma odası rezerve edemez.
+
+→Bir öğrenci aynı slot için birden fazla masa rezerve edemez veya aynı masayı tekrar rezerve edemez.
+
+→Masaları olan bir kütüphane silinemez 
+
+→Çalışma odaları olan bir kütüphane silinemez 
+
+→Rezervasyon yapılan bir masa silinemez
+
+→Rezervasyon yapılan bir oda silinemez
+
+→Aktif masa rezervasyonu olan bir öğrenci silinemez, önce rezervasyonu silmelidir 
+
+→Aktif çalışma odası rezervasyonu olan bir öğrenci silinemez, önce rezervasyonu silmelidir
+
+Rezervasyonlar için ayrıca bir tablo olmalı ve tüm rezervasyon bilgilerini tutmalıdır veya çalışma odalarının rezervasyonu için ayrı kütüphanedeki masaların rezervasyonu için ayrı tablo tutulmalıdır değerlendirilmeli
+
+Öğrenciler Tablosu 
+
+sid (pk) - öğrenci numarası ,auto incrementtir , pkdır 
+
+fname  -öğrenci adı 
+
+lname -öğrenci soyadı
+
+bdate -öğrenci doğum tarihi 
+
+phone -öğrenci telefonu 
+
+email  -öğrenci maili 
+
+register_date -öğrenci kayıt olma tarihi
+
+Kütüphane Tablosu 
+
+lid(pk) - Kütüphane id si , pkdır ,auto incrementtir
+
+lib_name - kütüphane adı
