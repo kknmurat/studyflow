@@ -81,7 +81,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
     except JWTError:
         raise credentials_exception
 
-# sadece admin yetkisi gereken Yerler İçin
+# sadece admin yetkisi gereken yerler İçin
 def get_current_admin(current_user: dict = Depends(get_current_user)):
     if current_user["role"] != "admin":
         raise HTTPException(
@@ -93,7 +93,7 @@ def get_current_admin(current_user: dict = Depends(get_current_user)):
 def update_past_reservations():
     conn = None
     try:
-        # DÜZELTME YAPILDI: 'pool' değil, 'connection_pool' kullanıyoruz
+        
         conn = database.connection_pool.getconn()
         cursor = conn.cursor()
         
@@ -122,7 +122,7 @@ def update_past_reservations():
         print(f"[Zamanlayıcı Hatası]: {e}")
         
     finally:
-        # BAĞLANTIYI İADE EDERKEN DE DOĞRU İSMİ KULLAN
+        # bağlantıyı havuza geri ver
         if conn:
             database.connection_pool.putconn(conn)
 
@@ -130,24 +130,24 @@ def update_past_reservations():
 def start_scheduler():
     scheduler = BackgroundScheduler()
     
-    # Fonksiyonu ekle: 'interval' (aralık), minutes=60 (her saat başı)
-    # Test etmek için minutes=1 yapıp deneyebilirsin.
+    
+    
     scheduler.add_job(update_past_reservations, 'interval', minutes=60)
     
     scheduler.start()
-    print("✅ Zamanlayıcı başlatıldı (Geçmiş kayıtlar her saat kontrol edilecek).")
+    print("Zamanlayıcı başlatıldı (Geçmiş kayıtlar her saat kontrol edilecek).")
 
-    # Uygulama başlar başlamaz bir kere çalışsın ki açılışta temizlesin
+    
     update_past_reservations()
 
 
 
-# --- 2. SIGNUP (Kayıt Ol) ENDPOINT ---
+# signup endpoint
 @app.post("/signup", response_model=schemas.StudentResponse)
 def signup_student(student: schemas.StudentSignup, db_ctx = Depends(database.get_db_cursor)):
     conn, cursor = db_ctx
 
-    # Adım A: Şifreyi güvenli hale getir (Hashle)
+    # şifreyi hashle
     hashed_password = get_password_hash(student.password)
 
     try:
@@ -458,11 +458,11 @@ def get_schedule(resource_id: int, db_ctx = Depends(database.get_db_cursor)):
 
 @app.get("/my-reservations")
 def get_my_reservations(
-    current_user: dict = Depends(get_current_user), # Token'dan kim olduğunu anlıyoruz
+    current_user: dict = Depends(get_current_user), # token'dan kim olduğunu anlıyoruz
     db_ctx = Depends(database.get_db_cursor)
 ):
     conn, cursor = db_ctx
-    user_id = current_user["id"] # Token'dan gelen 'sid'
+    user_id = current_user["id"] # token'dan gelen 'sid'
 
 
     query = """
@@ -523,7 +523,7 @@ def cancel_reservation(
     else:
         raise HTTPException(status_code=500, detail="İptal işlemi başarısız oldu.")
 
-# Öğrenci paneli için istatistikler
+# öğrenci paneli için istatistikler
 @app.get("/stats")
 def get_user_dashboard_stats(
     current_user: dict = Depends(get_current_user),
@@ -544,7 +544,7 @@ def get_user_dashboard_stats(
     cursor.execute(query_last_7_days, (user_id,))
     last_7_days_count = cursor.fetchone()['count']
 
-    #  Toplam rezervasyon sayısı 
+    #  toplam rezervasyon sayısı 
     query_total = """
         SELECT COUNT(*) as count 
         FROM reservations 
@@ -566,7 +566,7 @@ def get_user_dashboard_stats(
     upcoming_count = cursor.fetchone()['count']
 
     # en çok tercih edilen kütüphane 
-    # Kütüphane isimlerine göre gruplayıp en çok geçeni bul
+    # kütüphane isimlerine göre gruplayıp en çok geçeni bulmma
     query_favorite = """
         SELECT l.lname, COUNT(*) as usage_count
         FROM reservations r
@@ -580,7 +580,7 @@ def get_user_dashboard_stats(
     cursor.execute(query_favorite, (user_id,))
     fav_result = cursor.fetchone()
     
-    # Eğer hiç rezervasyonu yoksa  "Henüz Yok" 
+    # eğer hiç rezervasyonu yoksa  "Henüz Yok" 
     favorite_place = fav_result['lname'] if fav_result else "Henüz Yok"
 
     return {
@@ -590,14 +590,14 @@ def get_user_dashboard_stats(
         "favorite_library": favorite_place
     }
 
-# Bu endpoint, önümüzdeki 5 gün içindeki en az yoğun (en az rezervasyon yapılmış) saatleri bulur.
+# bu endpoint, önümüzdeki 5 gün içindeki en az yoğun en az rezervasyon yapılmış saatleri bulur.
 
 @app.get("/recommendations")
 def get_recommendations(db_ctx = Depends(database.get_db_cursor)):
     conn, cursor = db_ctx
 
     # önümüzdeki 5 gün için tüm rezervasyonları çek
-    # Sadece 'ACTIVE' rezervasyonları say
+    # sadece 'ACTIVE' rezervasyonları say
     query = """
         SELECT reservation_date, slot_time, COUNT(*) as occupancy
         FROM reservations
@@ -609,7 +609,7 @@ def get_recommendations(db_ctx = Depends(database.get_db_cursor)):
     cursor.execute(query)
     busy_slots = cursor.fetchall()
 
-    # Veritabanı sonucunu hızlı arama yapabilmek için bir Python dict çevir
+    # veritabanı sonucunu hızlı arama yapabilmek için bir Python dict çevir
     # Örnek -> {'2025-10-27_09:00:00': 5 kişi var, ...}
     occupancy_map = {}
     for row in busy_slots:
@@ -623,7 +623,7 @@ def get_recommendations(db_ctx = Depends(database.get_db_cursor)):
     today = datetime.now().date()
     now = datetime.now()
     
-    # Kütüphane Çalışma Saatleri Ayarı 
+    # çalışma saatleri
     start_hour = 8  
     end_hour = 23    
   
@@ -656,8 +656,8 @@ def get_recommendations(db_ctx = Depends(database.get_db_cursor)):
                 "occupancy": count # o saatte kaç kişi var
             })
 
-    # Önerileri sıralama
-    # sıralama önceliği: 1. Doluluk Sayısı (Azdan çoğa), 2. Tarih (Yakından uzağa)
+    # önerileri sıralama
+    # sıralama önceliği: 1. Doluluk Sayısı (azdan çoğa), 2. Tarih (yakından uzağa)
     recommendations.sort(key=lambda x: (x['occupancy'], x['date']))
 
     print(f"[ÖNERİLER] Toplam {len(recommendations)} öneri oluşturuldu, ilk 5'i döndürülüyor")
@@ -675,7 +675,7 @@ def get_my_profile(
     conn, cursor = db_ctx
     user_id = current_user["id"]
     
-    # Kullanıcının kişisel bilgileri
+    # kullanıcının kişisel bilgileri
     query = """
         SELECT sid, fname, lname, email, phone, bdate, register_date 
         FROM students 
@@ -909,11 +909,10 @@ def get_inactive_students(
 ):
     conn, cursor = db_ctx
     
-    # EXCEPT KULLANIMI:
-    # 1. Sorgu: Tüm öğrencilerin ID, Ad, Soyad, Email bilgisi
-    # EXCEPT (FARK)
-    # 2. Sorgu: Rezervasyon tablosunda kaydı olan öğrencilerin bilgisi
-    # NOT: EXCEPT otomatik olarak DISTINCT uygular, ama ikinci sorguda da DISTINCT kullanmak daha net
+    # EXCEPT kullanılarak pasif öğrenciler bulunur:
+    # 1. sorgu: tüm öğrencilerin id, ad, soyad, email bilgisi
+    # 2. sorgu: rezervasyon tablosunda kaydı olan öğrencilerin bilgisi
+    # NOT: EXCEPT otomatik olarak DISTINCT uygular, ama ikinci sorguda da DISTINCT kullanmak daha temiz olur
     query = """
         SELECT sid, fname, lname, email, phone 
         FROM students
@@ -937,23 +936,23 @@ def get_inactive_students(
 
 @app.get("/admin/search-students")
 def search_students_sql(
-    q: str, # Arayüzden gelen değer
+    q: str, # arayüzden gelen değer
     current_admin: dict = Depends(get_current_admin),
     db_ctx = Depends(database.get_db_cursor)
 ):
     conn, cursor = db_ctx
-    # sp_search_students fonksiyonunu çağırıyoruz
+    # sp_search_students fonksiyonu çağrılır
     cursor.execute("SELECT * FROM sp_search_students(%s)", (q,))
     return cursor.fetchall()
 
 @app.get("/admin/top-students")
 def get_top_students_sql(
-    min_count: int = 2, # Varsayılan olarak en az 2 rezervasyon yapanlar
+    min_count: int = 2, # varsayılan olarak en az 2 rezervasyon yapanlar
     current_admin: dict = Depends(get_current_admin),
     db_ctx = Depends(database.get_db_cursor)
 ):
     conn, cursor = db_ctx
-    # sp_get_top_students fonksiyonunu çağırıyoruz
+    # sp_get_top_students fonksiyonunu çağrılır
     cursor.execute("SELECT * FROM sp_get_top_students(%s)", (min_count,))
     return cursor.fetchall()
 
@@ -964,8 +963,8 @@ def get_student_audit_log(
     db_ctx = Depends(database.get_db_cursor)
 ):
     conn, cursor = db_ctx
-    # sp_student_audit_log fonksiyonunu çağırıyoruz (Cursor içerir)
+    # sp_student_audit_log fonksiyonunu çağırıyoruz (cursor var)
     cursor.execute("SELECT sp_student_audit_log(%s)", (sid,))
     result = cursor.fetchone()
-    # Fonksiyon tek bir text alanı dönüyor
+    # fonksiyon tek bir text alanı dönüyor
     return {"log": result['sp_student_audit_log'] if result else "Kayıt yok."}
