@@ -339,7 +339,7 @@ export default function AdminDashboard() {
                     <div style={{ display: 'flex', gap: '20px', height: 'calc(100vh - 200px)', alignItems: 'flex-start' }}>
                         <div className="report-container" style={{ flex: 2, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
                             <h3>👥 Kayıtlı Öğrenciler ({students.length})</h3>
-                            <div className="table-responsive" style={{ flex: 1, overflowY: 'auto' }}>
+                            <div className="table-responsive" style={{ flex: 1, overflowY: 'auto', minHeight: '200px', borderBottom: '1px solid #eee' }}>
                                 <table className="report-table">
                                     <thead style={{ position: 'sticky', top: 0, zIndex: 5, backgroundColor: '#f8f9fa' }}>
                                         <tr><th>ID</th><th>Ad Soyad</th><th>E-Posta</th><th>Telefon</th><th>İşlem</th></tr>
@@ -377,34 +377,32 @@ export default function AdminDashboard() {
                             </div>
 
                             {/* PASİF ÖĞRENCİLER BÖLÜMÜ */}
-                            <div style={{ marginTop: '20px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>
-                                <h3 style={{ color: '#dc2626', fontSize: '1.1rem' }}>💤 Pasif Öğrenciler (Hiç Rezervasyon Yapmamış)</h3>
-                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                    <table className="report-table">
-                                        <thead>
-                                            <tr>
-                                                <th>ID</th>
-                                                <th>Ad Soyad</th>
-                                                <th>E-Posta</th>
-                                                <th>Telefon</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {inactiveStudents.length > 0 ? (
-                                                inactiveStudents.map((std) => (
-                                                    <tr key={std.sid}>
-                                                        <td>#{std.sid}</td>
-                                                        <td>{std.fname} {std.lname}</td>
-                                                        <td>{std.email}</td>
-                                                        <td>{std.phone}</td>
-                                                    </tr>
-                                                ))
-                                            ) : (
-                                                <tr><td colSpan="4" style={{ textAlign: 'center' }}>Tüm öğrenciler aktif! 🎉</td></tr>
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
+                            <h3 style={{ color: '#dc2626', fontSize: '1.1rem', marginTop: '15px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>💤 Pasif Öğrenciler (Hiç Rezervasyon Yapmamış)</h3>
+                            <div className="table-responsive" style={{ flex: 1, overflowY: 'auto', minHeight: '200px' }}>
+                                <table className="report-table">
+                                    <thead style={{ position: 'sticky', top: 0, zIndex: 5, backgroundColor: '#f8f9fa' }}>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Ad Soyad</th>
+                                            <th>E-Posta</th>
+                                            <th>Telefon</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {inactiveStudents.length > 0 ? (
+                                            inactiveStudents.map((std) => (
+                                                <tr key={std.sid}>
+                                                    <td>#{std.sid}</td>
+                                                    <td>{std.fname} {std.lname}</td>
+                                                    <td>{std.email}</td>
+                                                    <td>{std.phone}</td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr><td colSpan="4" style={{ textAlign: 'center' }}>Tüm öğrenciler aktif! 🎉</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
 
