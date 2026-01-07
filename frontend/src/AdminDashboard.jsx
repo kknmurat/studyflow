@@ -342,7 +342,7 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* PASİF ÖĞRENCİLER BÖLÜMÜ (TAŞINDI) */}
-                        <h3 style={{ color: '#dc2626', fontSize: '1.1rem', marginTop: '30px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>💤 Pasif Öğrenciler (Hiç Rezervasyon Yapmamış)</h3>
+                        <h3 style={{ color: '#dc2626', fontSize: '1.1rem', marginTop: '30px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>Hiç Rezervasyon Yapmamış Öğrenciler</h3>
                         <div className="report-container">
                             <div className="table-responsive">
                                 <table className="report-table">

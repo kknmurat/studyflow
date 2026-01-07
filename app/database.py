@@ -1,6 +1,6 @@
 import psycopg2
 from psycopg2 import pool
-from psycopg2.extras import RealDictCursor # Sonuçları sözlük (dict) olarak almak için
+from psycopg2.extras import RealDictCursor # sonuçları sözlük (dict) olarak almak için
 import os
 from dotenv import load_dotenv
 
@@ -21,7 +21,7 @@ except (Exception, psycopg2.DatabaseError) as error:
 def get_db_cursor():
     conn = connection_pool.getconn()
     try:
-        # RealDictCursor çok önemli! 
+        # RealDictCursor kullanılıdı
         # Veriyi (1, "Ahmet") yerine {"id": 1, "fname": "Ahmet"} olarak verir.
         cursor = conn.cursor(cursor_factory=RealDictCursor)
         yield conn, cursor
@@ -30,5 +30,5 @@ def get_db_cursor():
         conn.rollback() # Hata varsa geri al
         raise e
     finally:
-        cursor.close()
+        cursor.close() # cursor'ı kapat
         connection_pool.putconn(conn) # Bağlantıyı havuza iade et
