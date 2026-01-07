@@ -1,0 +1,25 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: pg-studyflow
+    restart: unless-stopped
+
+    ports:
+      - "5432:5432"
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1
+      POSTGRES_DB: studyflow2
+
+    volumes:
+      # PostgreSQL data (kalıcı)
+      - pgdata:/var/lib/postgresql/data
+
+      # İstersen backup dosyalarını container içine de bağlayabilirsin
+      # - ./backup:/backup
+
+volumes:
+  pgdata:
