@@ -114,7 +114,7 @@ def update_past_reservations():
         conn.commit()
         
         if updated_count > 0:
-            print(f"🕒 [Zamanlayıcı] {updated_count} adet geçmiş rezervasyon 'COMPLETED' olarak güncellendi.")
+            print(f"[Zamanlayıcı] {updated_count} adet geçmiş rezervasyonu 'COMPLETED' olarak güncellendi.")
         
         cursor.close()
         
