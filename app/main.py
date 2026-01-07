@@ -723,32 +723,13 @@ def get_admin_stats(
 
 # 2. tüm rezervasyonları listele
 @app.get("/admin/reservations")
-def get_all_reservations_admin(
+def get_all_reservations(
     current_admin: dict = Depends(get_current_admin),
     db_ctx = Depends(database.get_db_cursor)
 ):
     conn, cursor = db_ctx
-    
-    # öğrenci adı, kütüphane adı, kaynak adı ile birlikte tüm rezervasyonları listele
-    query = """
-        SELECT 
-            r.rid, 
-            r.reservation_date, 
-            TO_CHAR(r.slot_time, 'HH24:MI') as slot_time, 
-            r.status,
-            s.fname, s.lname, s.phone,
-            res.resource_type, res.resource_no,
-            l.lname as library_name
-        FROM reservations r
-        JOIN students s ON r.student_id = s.sid
-        JOIN resources res ON r.resource_id = res.id
-        JOIN libraries l ON res.library_id = l.lid
-        ORDER BY r.reservation_date DESC, r.slot_time DESC
-        LIMIT 100
-    """
-    cursor.execute(query)
+    cursor.execute("SELECT * FROM view_admin_reservations ORDER BY reservation_date DESC, slot_time DESC")
     return cursor.fetchall()
-
 
 
 # rezervasyon silme (admin)
@@ -953,3 +934,38 @@ def get_inactive_students(
     except Exception as e:
         print(f"[HATA] Pasif öğrenciler sorgusu başarısız: {e}")
         raise HTTPException(status_code=500, detail="Pasif öğrenciler listelenirken bir hata oluştu.")
+
+@app.get("/admin/search-students")
+def search_students_sql(
+    q: str, # Arayüzden gelen değer
+    current_admin: dict = Depends(get_current_admin),
+    db_ctx = Depends(database.get_db_cursor)
+):
+    conn, cursor = db_ctx
+    # sp_search_students fonksiyonunu çağırıyoruz
+    cursor.execute("SELECT * FROM sp_search_students(%s)", (q,))
+    return cursor.fetchall()
+
+@app.get("/admin/top-students")
+def get_top_students_sql(
+    min_count: int = 2, # Varsayılan olarak en az 2 rezervasyon yapanlar
+    current_admin: dict = Depends(get_current_admin),
+    db_ctx = Depends(database.get_db_cursor)
+):
+    conn, cursor = db_ctx
+    # sp_get_top_students fonksiyonunu çağırıyoruz
+    cursor.execute("SELECT * FROM sp_get_top_students(%s)", (min_count,))
+    return cursor.fetchall()
+
+@app.get("/admin/student-audit/{sid}")
+def get_student_audit_log(
+    sid: int,
+    current_admin: dict = Depends(get_current_admin),
+    db_ctx = Depends(database.get_db_cursor)
+):
+    conn, cursor = db_ctx
+    # sp_student_audit_log fonksiyonunu çağırıyoruz (Cursor içerir)
+    cursor.execute("SELECT sp_student_audit_log(%s)", (sid,))
+    result = cursor.fetchone()
+    # Fonksiyon tek bir text alanı dönüyor
+    return {"log": result['sp_student_audit_log'] if result else "Kayıt yok."}

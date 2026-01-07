@@ -9,6 +9,13 @@ export default function AdminDashboard() {
     const [stats, setStats] = useState({ total_students: 0, active_reservations: 0, today_reservations: 0, total_resources: 0 });
     const [inactiveStudents, setInactiveStudents] = useState([]);
 
+    // --- ÖDEV İÇİN YENİ EKLENEN STATE'LER ---
+    const [searchQuery, setSearchQuery] = useState(""); // Arama kelimesi
+    const [topStudents, setTopStudents] = useState([]); // En aktif öğrenciler (Aggregate)
+    const [minResCount, setMinResCount] = useState(2); // Filtre sayısı (Having)
+    const [auditLog, setAuditLog] = useState(null); // Cursor rapor metni
+    const [showLogModal, setShowLogModal] = useState(false); // Modal kontrolü
+
     // Veri Listeleri
     const [reservations, setReservations] = useState([]);
     const [students, setStudents] = useState([]);
@@ -19,7 +26,7 @@ export default function AdminDashboard() {
     const [newStudent, setNewStudent] = useState({ fname: "", lname: "", phone: "", email: "", password: "", bdate: "" });
 
     // düzenleme modu için state
-    const [editingId, setEditingId] = useState(null); // null ise ekleme modu, doluysa düzenleme
+    const [editingId, setEditingId] = useState(null);
 
     const API_URL = "http://localhost:8000";
     const token = localStorage.getItem('token');
@@ -46,9 +53,15 @@ export default function AdminDashboard() {
         } catch (err) { console.error(err); }
     };
 
+    // GÜNCELLENDİ: Arama durumuna göre endpoint değişiyor
     const fetchStudents = async () => {
         try {
-            const res = await axios.get(`${API_URL}/admin/students`, { headers: { 'Authorization': `Bearer ${token}` } });
+            let url = `${API_URL}/admin/students`;
+            // Eğer arama kutusu doluysa Arama Fonksiyonunu çağır
+            if (searchQuery.trim().length > 0) {
+                url = `${API_URL}/admin/search-students?q=${searchQuery}`;
+            }
+            const res = await axios.get(url, { headers: { 'Authorization': `Bearer ${token}` } });
             setStudents(res.data);
         } catch (err) { console.error(err); }
     };
@@ -59,17 +72,38 @@ export default function AdminDashboard() {
             setAllResources(res.data);
         } catch (err) { console.error(err); }
     };
+
     const fetchInactiveStudents = async () => {
         try {
             const res = await axios.get(`${API_URL}/admin/reports/inactive-students`, { headers: { 'Authorization': `Bearer ${token}` } });
             setInactiveStudents(res.data || []);
         } catch (err) {
             console.error("Pasif öğrenciler yüklenirken hata:", err);
-            setInactiveStudents([]); // Hata durumunda boş liste göster
-            // Hata mesajını kullanıcıya göstermek isterseniz:
-            // alert("Pasif öğrenciler yüklenirken bir hata oluştu: " + (err.response?.data?.detail || err.message));
+            setInactiveStudents([]);
         }
     };
+
+    // YENİ: En Aktif Öğrencileri Çek (Aggregate & Having)
+    const fetchTopStudents = async () => {
+        try {
+            const res = await axios.get(`${API_URL}/admin/top-students?min_count=${minResCount}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            setTopStudents(res.data);
+        } catch (err) { console.error(err); }
+    };
+
+    // YENİ: Cursor Logunu Çek
+    const fetchAuditLog = async (sid) => {
+        try {
+            const res = await axios.get(`${API_URL}/admin/student-audit/${sid}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            setAuditLog(res.data.log);
+            setShowLogModal(true);
+        } catch (err) { alert("Log alınamadı."); }
+    };
+
     // --- İŞLEMLER ---
 
     // kaynak ekle
@@ -115,19 +149,17 @@ export default function AdminDashboard() {
         e.preventDefault();
         const payload = { ...newStudent, bdate: newStudent.bdate === "" ? null : newStudent.bdate };
 
-        // Eğer düzenleme modundaysa put isteği
         if (editingId) {
             try {
                 await axios.put(`${API_URL}/admin/students/${editingId}`, payload, { headers: { 'Authorization': `Bearer ${token}` } });
                 alert("Öğrenci bilgileri güncellendi!");
-                resetStudentForm(); // formu temizle ve ekleme moduna dön
+                resetStudentForm();
                 fetchStudents();
             } catch (error) {
                 console.error(error);
                 alert("Hata: " + (error.response?.data?.detail || "Güncelleme başarısız."));
             }
         }
-        // ekleme modundaysa post isteği
         else {
             try {
                 await axios.post(`${API_URL}/admin/students`, payload, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -141,10 +173,10 @@ export default function AdminDashboard() {
                 if (error.response?.data?.detail) {
                     const detail = error.response.data.detail;
                     if (typeof detail === "string") errorMsg = detail;
-                    else if (Array.isArray(detail)) errorMsg = detail.map(d => `• ${d.loc[1] || 'Alan'}: ${d.msg}`).join("\n");
+                    else if (Array.isArray(detail)) errorMsg = detail.map(d => `• ${d.loc[1] || 'Alan'}: ${d.msg}`).join("\\n");
                     else errorMsg = JSON.stringify(detail);
                 }
-                alert("Hata:\n" + errorMsg);
+                alert("Hata:\\n" + errorMsg);
             }
         }
     };
@@ -155,7 +187,6 @@ export default function AdminDashboard() {
         try {
             await axios.delete(`${API_URL}/admin/students/${sid}`, { headers: { 'Authorization': `Bearer ${token}` } });
             alert("Öğrenci silindi.");
-            // Eğer silinen öğrenci o an düzenleniyorsa formu temizle
             if (editingId === sid) resetStudentForm();
             fetchStudents();
             fetchStats();
@@ -166,7 +197,6 @@ export default function AdminDashboard() {
 
     // --- YARDIMCI FONKSİYONLAR ---
 
-    // düzenle butonuna basınca formu doldur
     const handleEditClick = (student) => {
         setEditingId(student.sid);
         setNewStudent({
@@ -175,19 +205,34 @@ export default function AdminDashboard() {
             email: student.email,
             phone: student.phone || "",
             bdate: student.bdate || "",
-            password: "" // şifre hashli olduğu için boş bırak
+            password: ""
         });
     };
 
-    // formu sıfırla ve ekleme moduna dön
     const resetStudentForm = () => {
         setEditingId(null);
         setNewStudent({ fname: "", lname: "", phone: "", email: "", password: "", bdate: "" });
     };
 
+    // Arama inputu için Debounce etkisi
+    useEffect(() => {
+        if (activeTab === 4) {
+            const delayDebounceFn = setTimeout(() => {
+                fetchStudents();
+            }, 500);
+            return () => clearTimeout(delayDebounceFn);
+        }
+    }, [searchQuery]);
+
+    // Filtre sayısı değişince Top Students güncelle
+    useEffect(() => {
+        if (activeTab === 1) fetchTopStudents();
+    }, [minResCount]);
+
     useEffect(() => {
         if (activeTab === 1) {
             fetchStats();
+            fetchTopStudents();
         }
         if (activeTab === 2) fetchAllResources();
         if (activeTab === 3) fetchReservations();
@@ -199,6 +244,21 @@ export default function AdminDashboard() {
 
     return (
         <div className="dashboard-container">
+            {/* --- LOG MODAL (CURSOR İLE GELEN METİN) --- */}
+            {showLogModal && (
+                <div className="modal-overlay" onClick={() => setShowLogModal(false)}>
+                    <div className="modal-box" onClick={e => e.stopPropagation()} style={{ whiteSpace: 'pre-wrap', textAlign: 'left', maxWidth: '600px' }}>
+                        <h3>📜 Öğrenci Detaylı Dökümü (Cursor Log)</h3>
+                        <div style={{ background: '#f3f4f6', padding: '15px', borderRadius: '5px', maxHeight: '400px', overflowY: 'auto', fontFamily: 'monospace' }}>
+                            {auditLog}
+                        </div>
+                        <div style={{ marginTop: '15px', textAlign: 'right' }}>
+                            <button className="primary-btn" onClick={() => setShowLogModal(false)}>Kapat</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* ÜST BAR */}
             <div className="top-bar" style={{ borderBottom: '4px solid #4f46e5' }}>
                 <h2 style={{ color: '#4f46e5' }}>🛡️ Yönetici Paneli</h2>
@@ -223,10 +283,9 @@ export default function AdminDashboard() {
 
                 {/* --- TAB 1: GENEL BAKIŞ --- */}
                 {activeTab === 1 && (
+                    <div className="stats-container" style={{ display: 'block' }}>
 
-                    <div className="stats-container" style={{ display: 'block' }}> {/* Grid yerine block yaptık ki aşağıya tablo sığsın */}
-
-                        {/* İstatistik Kartları (Yan yana) */}
+                        {/* İstatistik Kartları */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
                             <div className="stat-card">
                                 <div className="stat-title">Toplam Öğrenci</div>
@@ -250,7 +309,37 @@ export default function AdminDashboard() {
                             </div>
                         </div>
 
+                        {/* YENİ: AGGREGATE & HAVING TABLOSU */}
+                        <div className="report-container">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                                <h3 style={{ color: '#d97706' }}>En Aktif Öğrenciler</h3>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <label>En az:</label>
+                                    <input
+                                        type="number"
+                                        value={minResCount}
+                                        onChange={(e) => setMinResCount(e.target.value)}
+                                        style={{ width: '60px', padding: '5px', borderRadius: '5px', border: '1px solid #ddd' }}
+                                    />
+                                    <span>rezervasyon</span>
+                                </div>
+                            </div>
 
+                            <div className="table-responsive">
+                                <table className="report-table">
+                                    <thead><tr><th>Öğrenci</th><th>Toplam Rezervasyon</th></tr></thead>
+                                    <tbody>
+                                        {topStudents.map((s, idx) => (
+                                            <tr key={idx}>
+                                                <td>{s.student_name}</td>
+                                                <td style={{ fontWeight: 'bold' }}>{s.total_reservations}</td>
+                                            </tr>
+                                        ))}
+                                        {topStudents.length === 0 && <tr><td colSpan="2">Kriterlere uyan öğrenci yok.</td></tr>}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
 
                     </div>
                 )}
@@ -292,7 +381,7 @@ export default function AdminDashboard() {
                     </div>
                 )}
 
-                {/* --- TAB 3: TÜM REZERVASYONLAR --- */}
+                {/* --- TAB 3: TÜM REZERVASYONLAR (View Kullanır) --- */}
                 {activeTab === 3 && (
                     <div className="report-container">
                         <h3>Sistemdeki Son 100 Rezervasyon</h3>
@@ -338,7 +427,19 @@ export default function AdminDashboard() {
                 {activeTab === 4 && (
                     <div style={{ display: 'flex', gap: '20px', height: 'calc(100vh - 200px)', alignItems: 'flex-start' }}>
                         <div className="report-container" style={{ flex: 2, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-                            <h3>👥 Kayıtlı Öğrenciler ({students.length})</h3>
+
+                            {/* YENİ: Başlık ve Arama Kutusu */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                                <h3>👥 Kayıtlı Öğrenciler ({students.length})</h3>
+                                <input
+                                    type="text"
+                                    placeholder="🔍 İsim ile ara..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    style={{ padding: '8px', borderRadius: '5px', border: '1px solid #ccc', width: '200px' }}
+                                />
+                            </div>
+
                             <div className="table-responsive" style={{ flex: 1, overflowY: 'auto', minHeight: '200px', borderBottom: '1px solid #eee' }}>
                                 <table className="report-table">
                                     <thead style={{ position: 'sticky', top: 0, zIndex: 5, backgroundColor: '#f8f9fa' }}>
@@ -352,8 +453,13 @@ export default function AdminDashboard() {
                                                 <td>{std.email}</td>
                                                 <td>{std.phone}</td>
                                                 <td>
-                                                    {/* BUTON GRUBU: DÜZENLE VE SİL */}
+                                                    {/* BUTON GRUBU: LOG, DÜZENLE VE SİL */}
                                                     <div style={{ display: 'flex', gap: '5px' }}>
+                                                        {/* YENİ: LOG BUTONU */}
+                                                        <button className="btn-cancel-small" style={{ backgroundColor: '#8b5cf6' }} onClick={() => fetchAuditLog(std.sid)}>
+                                                            📜 Log
+                                                        </button>
+
                                                         <button
                                                             className="btn-cancel-small"
                                                             style={{ backgroundColor: '#3b82f6', fontSize: '0.8rem' }}
@@ -376,7 +482,7 @@ export default function AdminDashboard() {
                                 </table>
                             </div>
 
-                            {/* PASİF ÖĞRENCİLER BÖLÜMÜ */}
+                            {/* PASİF ÖĞRENCİLER BÖLÜMÜ (MEVCUT HALİYLE KORUNDU) */}
                             <h3 style={{ color: '#dc2626', fontSize: '1.1rem', marginTop: '15px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>💤 Pasif Öğrenciler (Hiç Rezervasyon Yapmamış)</h3>
                             <div className="table-responsive" style={{ flex: 1, overflowY: 'auto', minHeight: '200px' }}>
                                 <table className="report-table">
@@ -406,9 +512,8 @@ export default function AdminDashboard() {
                             </div>
                         </div>
 
-                        {/* SAĞ TARAF: FORM (DİNAMİK OLARAK DEĞİŞECEK) */}
+                        {/* SAĞ TARAF: FORM */}
                         <div className="report-container" style={{ flex: 1, height: 'fit-content', minWidth: '300px', border: editingId ? '2px solid #3b82f6' : '1px solid #ddd' }}>
-                            {/* Başlık Duruma Göre Değişir */}
                             <h3>{editingId ? "✏️ Öğrenci Düzenle" : "➕ Yeni Öğrenci Ekle"}</h3>
 
                             <form onSubmit={handleStudentSubmit} className="auth-form" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -418,25 +523,22 @@ export default function AdminDashboard() {
                                 <div className="input-group"><label>Telefon</label><input type="tel" value={newStudent.phone} onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })} required /></div>
                                 <div className="input-group"><label>Doğum Tarihi</label><input type="date" value={newStudent.bdate || ""} onChange={(e) => setNewStudent({ ...newStudent, bdate: e.target.value })} required /></div>
 
-                                {/* Şifre Alanı: Düzenlerken Opsiyonel */}
                                 <div className="input-group">
                                     <label>Şifre {editingId && <span style={{ fontSize: '0.8rem', color: '#666' }}>(Boş bırakırsanız değişmez)</span>}</label>
                                     <input
                                         type="password"
                                         value={newStudent.password}
                                         onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
-                                        required={!editingId} // Sadece yeni eklerken zorunlu
+                                        required={!editingId}
                                         placeholder={editingId ? "Yeni şifre (opsiyonel)" : ""}
                                     />
                                 </div>
 
-                                {/* Butonlar */}
                                 <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
                                     <button className="primary-btn" style={{ flex: 1 }}>
                                         {editingId ? "Güncelle" : "Öğrenci Oluştur"}
                                     </button>
 
-                                    {/* Düzenleme modundaysak İptal butonu göster */}
                                     {editingId && (
                                         <button type="button" onClick={resetStudentForm} className="btn-cancel-small" style={{ backgroundColor: '#9ca3af', flex: 1, fontSize: '1rem' }}>
                                             İptal
