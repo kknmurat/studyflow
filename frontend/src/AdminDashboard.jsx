@@ -233,12 +233,12 @@ export default function AdminDashboard() {
         if (activeTab === 1) {
             fetchStats();
             fetchTopStudents();
+            fetchInactiveStudents();
         }
         if (activeTab === 2) fetchAllResources();
         if (activeTab === 3) fetchReservations();
         if (activeTab === 4) {
             fetchStudents();
-            fetchInactiveStudents();
         }
     }, [activeTab]);
 
@@ -336,6 +336,37 @@ export default function AdminDashboard() {
                                             </tr>
                                         ))}
                                         {topStudents.length === 0 && <tr><td colSpan="2">Kriterlere uyan öğrenci yok.</td></tr>}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* PASİF ÖĞRENCİLER BÖLÜMÜ (TAŞINDI) */}
+                        <h3 style={{ color: '#dc2626', fontSize: '1.1rem', marginTop: '30px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>💤 Pasif Öğrenciler (Hiç Rezervasyon Yapmamış)</h3>
+                        <div className="report-container">
+                            <div className="table-responsive">
+                                <table className="report-table">
+                                    <thead style={{ position: 'sticky', top: 0, zIndex: 5, backgroundColor: '#f8f9fa' }}>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Ad Soyad</th>
+                                            <th>E-Posta</th>
+                                            <th>Telefon</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {inactiveStudents.length > 0 ? (
+                                            inactiveStudents.map((std) => (
+                                                <tr key={std.sid}>
+                                                    <td>#{std.sid}</td>
+                                                    <td>{std.fname} {std.lname}</td>
+                                                    <td>{std.email}</td>
+                                                    <td>{std.phone}</td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr><td colSpan="4" style={{ textAlign: 'center' }}>Tüm öğrenciler aktif! 🎉</td></tr>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
@@ -482,35 +513,8 @@ export default function AdminDashboard() {
                                 </table>
                             </div>
 
-                            {/* PASİF ÖĞRENCİLER BÖLÜMÜ (MEVCUT HALİYLE KORUNDU) */}
-                            <h3 style={{ color: '#dc2626', fontSize: '1.1rem', marginTop: '15px', paddingTop: '15px', borderTop: '2px dashed #eee' }}>💤 Pasif Öğrenciler (Hiç Rezervasyon Yapmamış)</h3>
-                            <div className="table-responsive" style={{ flex: 1, overflowY: 'auto', minHeight: '200px' }}>
-                                <table className="report-table">
-                                    <thead style={{ position: 'sticky', top: 0, zIndex: 5, backgroundColor: '#f8f9fa' }}>
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Ad Soyad</th>
-                                            <th>E-Posta</th>
-                                            <th>Telefon</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {inactiveStudents.length > 0 ? (
-                                            inactiveStudents.map((std) => (
-                                                <tr key={std.sid}>
-                                                    <td>#{std.sid}</td>
-                                                    <td>{std.fname} {std.lname}</td>
-                                                    <td>{std.email}</td>
-                                                    <td>{std.phone}</td>
-                                                </tr>
-                                            ))
-                                        ) : (
-                                            <tr><td colSpan="4" style={{ textAlign: 'center' }}>Tüm öğrenciler aktif! 🎉</td></tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
                         </div>
+
 
                         {/* SAĞ TARAF: FORM */}
                         <div className="report-container" style={{ flex: 1, height: 'fit-content', minWidth: '300px', border: editingId ? '2px solid #3b82f6' : '1px solid #ddd' }}>
@@ -552,6 +556,6 @@ export default function AdminDashboard() {
                 )}
 
             </div>
-        </div>
+        </div >
     );
 }
