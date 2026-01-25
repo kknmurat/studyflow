@@ -2,8 +2,6 @@
 
 StudyFlow is a comprehensive library seat and study room reservation system designed for university campuses. It enables students to efficiently book resources while providing administrators with powerful tools to manage assets and analyze usage data.
 
-![StudyFlow](https://via.placeholder.com/800x400?text=StudyFlow+Project+Preview)
-
 ## About the Project
 
 This project addresses the challenge of fair resource distribution in high-traffic university libraries. It allows students to reserve tables and study rooms under specific logic constraints (e.g., quotas, time limits) and features an "Automatic Scheduler" that manages reservation statuses in real-time.
