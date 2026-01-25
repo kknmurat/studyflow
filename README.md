@@ -8,7 +8,7 @@ This project addresses the challenge of fair resource distribution in high-traff
 
 ## Key Features
 
-###For Students
+### For Students
 - **Easy Booking:** Seamlessly reserve tables or study rooms across multiple campus libraries (e.g., Davutpaşa, Yıldız).
 - **Smart Recommendations:** Uses algorithms to suggest the "Quietest Hours" for the next 5 days based on historical and current occupancy.
 - **Dashboard:** View upcoming reservations, remaining quotas, and personal usage statistics.
@@ -19,7 +19,7 @@ This project addresses the challenge of fair resource distribution in high-traff
 - **User & Reservation Oversight:** View all active students and reservations; cancel bookings if necessary.
 - **Analytics:** Access real-time data on library occupancy, most popular resources, and total daily usage.
 
-### ⚙️ System Features
+### System Features
 - **Background Scheduler:** An automated service checks hourly to update past reservations to `COMPLETED` status.
 - **Security:** Full JWT-based authentication with encrypted password storage.
 - **Data Integrity:** Strict foreign key constraints and transactional operations ensure data consistency.
